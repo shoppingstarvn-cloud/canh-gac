@@ -4,7 +4,7 @@
   { "ten": "Kalin", "url": "https://kalin.trithuc.pro.vn/api/rt", "dat": [200], "chua": "\"ws\"" },
   { "ten": "shopmartai.com (trang chủ)", "url": "https://shopmartai.com", "dat": [200] },
   { "ten": "ShopMartAI Marketing (giao diện)", "url": "https://marketing.shopmartai.com", "dat": [200] },
-  { "ten": "ShopMartAI Marketing (máy chủ API)", "url": "https://app-quet-marketing-tienhoa-ddi7.vercel.app/api/licensing/plans", "dat": [200] },
+  { "ten": "ShopMartAI Marketing (máy chủ API)", "url": "https://app-quet-marketing-tienhoa-ddi7.vercel.app/health", "dat": [200] },
   { "ten": "BĐS Em Phương", "url": "https://bds.shopmartai.com", "dat": [200] },
   { "ten": "Ngọc Linh", "url": "https://ngoclinh.shopmartai.com", "dat": [200] },
   { "ten": "Truyền cảm hứng toán", "url": "https://truyencamhungtoan.shopmartai.com", "dat": [200] },
