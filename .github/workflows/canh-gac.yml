@@ -1,14 +1,19 @@
 name: Canh gác 24/7
 
+# Cách chạy: mỗi lần chạy là một VÒNG LẶP gần 6 giờ, kiểm mọi mục tiêu 5 phút/lần.
+# Hết vòng thì tự gọi lần chạy kế tiếp (workflow_dispatch bằng GITHUB_TOKEN được phép).
+# Lịch hẹn giờ của GitHub chỉ là lưới an toàn: nếu chuỗi tự gọi bị đứt, lịch sẽ khởi động lại.
+
 on:
   schedule:
-    - cron: '*/5 * * * *'     # mỗi 5 phút (GitHub có thể trễ vài phút lúc cao điểm)
+    - cron: '7 */2 * * *'     # lưới an toàn: 2 giờ/lần thử khởi động lại nếu chuỗi đứt
     - cron: '17 3 1 * *'      # ngày 1 hằng tháng: ghi nhịp tim để GitHub không tự tắt lịch
   workflow_dispatch: {}
 
 permissions:
   contents: write
   issues: write
+  actions: write
 
 concurrency:
   group: canh-gac
@@ -17,20 +22,45 @@ concurrency:
 jobs:
   kiem-tra:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Kiểm tra mọi web và database
+      - name: Nhịp tim hằng tháng
+        if: github.event.schedule == '17 3 1 * *'
+        run: date -u +%FT%TZ > nhip-tim.txt
+      - name: Vòng lặp kiểm tra (5 phút/lần, gần 6 giờ)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node kiem-tra.mjs
-      - name: Lưu trạng thái (chỉ khi đổi) và nhịp tim hằng tháng
+          VONG_PHUT: '340'
+          CACH_PHUT: '5'
         run: |
-          if [ "${{ github.event.schedule }}" = "17 3 1 * *" ]; then date -u +%FT%TZ > nhip-tim.txt; fi
           git config user.name "canh-gac"
           git config user.email "canh-gac@users.noreply.github.com"
-          for f in trang-thai.json nhip-tim.txt; do [ -f "$f" ] && git add "$f"; done
-          git diff --cached --quiet || (git commit -m "Cập nhật trạng thái" && git push)
+          BAT_DAU=$(date +%s); HET=$((BAT_DAU + VONG_PHUT * 60))
+          while :; do
+            T0=$(date +%s)
+            node kiem-tra.mjs || echo "⚠ lượt kiểm lỗi, thử lại lượt sau"
+            for f in trang-thai.json nhip-tim.txt; do if [ -f "$f" ]; then git add "$f"; fi; done
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Cập nhật trạng thái" && (git pull -q --rebase && git push -q || echo "⚠ chưa đẩy được trạng thái")
+            fi
+            NGU=$((CACH_PHUT * 60 - ($(date +%s) - T0))); [ $NGU -lt 30 ] && NGU=30
+            [ $(( $(date +%s) + NGU )) -ge $HET ] && break
+            sleep $NGU
+          done
+      - name: Gọi vòng kế tiếp (nếu chưa có vòng nào đang chờ)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DANG_CHO=$(gh api "repos/${{ github.repository }}/actions/workflows/canh-gac.yml/runs?per_page=10" \
+            --jq '[.workflow_runs[] | select(.status=="queued" or .status=="pending" or .status=="waiting")] | length')
+          if [ "$DANG_CHO" = "0" ]; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/canh-gac.yml/dispatches" -f ref=main
+            echo "→ đã gọi vòng kế tiếp"
+          else
+            echo "→ đã có $DANG_CHO vòng đang chờ, không gọi thêm"
+          fi
