@@ -1,1 +1,1 @@
-{"keys":[{"kty":"EC","crv":"P-256","x":"-Mvg6NtivaweB__JjPSP2yyuBv3R-D7mP38-GXKx6cc","y":"v74mmzjiBHk3iL7n2vzcFs0EjQCY9DR8zmQOhbzdofY","use":"sig","alg":"ES256","kid":"smai-9381e529782fbe55"}]}
+{"keys":[{"kty":"EC","crv":"P-256","x":"657fwuCaGMgJQCEvhlo-ypLpx80_3A18CBkyVfpF7Kk","y":"MYYcU2m-ZdhIX_Dv4HQS-xR78zONy3rjd4os4mrWPKA","use":"sig","alg":"ES256","kid":"smai-9c1c7365aeed79d7"}]}
