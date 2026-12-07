@@ -2,6 +2,8 @@
 // tự đóng phiếu khi sống lại. GitHub gửi email cho chủ kho mỗi khi có phiếu mới hoặc bình luận.
 // Không chứa bất kỳ khóa bí mật nào: chỉ dùng GITHUB_TOKEN mặc định của Actions.
 import { readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const SO_LAN_THU = Number(process.env.SO_LAN_THU || 3);   // phải hỏng đủ 3 lần liên tiếp mới báo
 const CACH_GIAY = Number(process.env.CACH_GIAY || 20);    // giữa các lần thử
@@ -10,6 +12,11 @@ const KHO = process.env.GITHUB_REPOSITORY;                // "chủ/kho"
 const TOKEN = process.env.GITHUB_TOKEN;
 const NHAN = 'su-co';
 const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
+// Mục tiêu có "moi_phut" (vd 60) chỉ kiểm mỗi N phút — dùng cho đường CHẠM CSDL Neon
+// để CSDL được ngủ (Neon Free 100 giờ máy/tháng). Lần kiểm cuối giữ trong thư mục tạm
+// của lượt chạy (không commit). Kiểm HỎNG thì lượt sau (5 phút) kiểm lại ngay.
+const LAN_KIEM = process.env.LAN_KIEM_FILE || join(process.env.RUNNER_TEMP || tmpdir(), 'canh-gac-lan-kiem.json');
+const docJson = async (p, macDinh) => { try { return JSON.parse(await readFile(p, 'utf8')); } catch { return macDinh; } };
 
 async function thu1Lan(m) {
   const t0 = Date.now();
@@ -55,10 +62,20 @@ const gioVN = () => new Date(Date.now() + 7 * 3600e3).toISOString().replace('T',
 
 async function main() {
   const ds = JSON.parse(await readFile(new URL('./muc-tieu.json', import.meta.url), 'utf8'));
-  const kq = await Promise.all(ds.map(async (m) => ({ m, r: await kiemTra(m) })));
+  const lanKiem = await docJson(LAN_KIEM, {});
+  const cu = await docJson(new URL('./trang-thai.json', import.meta.url), {});
+  const bay = Date.now();
+  const denLuot = (m) => !m.moi_phut || !lanKiem[m.ten] || bay - lanKiem[m.ten] >= m.moi_phut * 60e3 - 90e3;
+  const chay = ds.filter(denLuot);
+  const kq = await Promise.all(chay.map(async (m) => ({ m, r: await kiemTra(m) })));
   for (const { m, r } of kq) console.log(`${r.ok ? '✅' : '❌'} ${m.ten} — ${r.ok ? r.ms + ' ms' : r.ly_do}`);
+  const cho = ds.filter((m) => !denLuot(m));
+  if (cho.length) console.log(`⏸ chưa tới lượt (kiểm theo chu kỳ riêng): ${cho.map((m) => m.ten).join(' · ')}`);
+  for (const { m, r } of kq) if (m.moi_phut && r.ok) lanKiem[m.ten] = bay;
+  await writeFile(LAN_KIEM, JSON.stringify(lanKiem)).catch(() => {});
 
-  const trangThai = Object.fromEntries(kq.map(({ m, r }) => [m.ten, r.ok ? 'song' : 'sap']));
+  const moi = Object.fromEntries(kq.map(({ m, r }) => [m.ten, r.ok ? 'song' : 'sap']));
+  const trangThai = Object.fromEntries(ds.map((m) => [m.ten, moi[m.ten] || cu[m.ten] || 'chua-kiem']));
   if (KHO && TOKEN) {
     const mo = await gh(`/issues?state=open&labels=${NHAN}&per_page=100`);
     for (const { m, r } of kq) {
@@ -77,8 +94,8 @@ async function main() {
     }
   }
   await writeFile(new URL('./trang-thai.json', import.meta.url), JSON.stringify(trangThai, null, 2) + '\n');
-  const sap = kq.filter((x) => !x.r.ok).length;
-  console.log(`\nTổng: ${kq.length - sap}/${kq.length} đang sống.`);
+  const sap = Object.values(trangThai).filter((v) => v === 'sap').length;
+  console.log(`\nTổng: ${ds.length - sap}/${ds.length} đang sống (lượt này kiểm ${kq.length}).`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });
