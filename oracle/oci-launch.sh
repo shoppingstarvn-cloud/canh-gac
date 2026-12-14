@@ -19,9 +19,11 @@ echo "Mang con: ${SUB:0:40}..."
 echo "Anh he dieu hanh: $IMGNAME"
 [ -n "$SUB" ] && [ "$SUB" != "null" ] || { echo "Khong thay mang con 'public subnet-smai-vcn'"; exit 1; }
 
-ton_tai() {
-  oci compute instance list -c "$T" --all --display-name "smai-$1" \
-    --query "length(data[?\"lifecycle-state\"!='TERMINATED' && \"lifecycle-state\"!='TERMINATING'])" --raw-output 2>/dev/null
+ton_tai() {  # 0 = đã có máy (chưa bị xóa); 1 = chưa có. Không có máy nào thì Oracle trả rỗng.
+  local x
+  x=$(oci compute instance list -c "$T" --all --display-name "smai-$1" \
+      --query "length(data[?\"lifecycle-state\"!='TERMINATED' && \"lifecycle-state\"!='TERMINATING'])" --raw-output 2>/dev/null)
+  [[ "$x" =~ ^[0-9]+$ ]] && [ "$x" -gt 0 ]
 }
 
 for vm in ${VMS:-vm1 vm2}; do
@@ -36,7 +38,7 @@ tail -n 4 /var/log/smai-bootstrap.log > /dev/ttyS0 || true
 EOF
   n=0
   while true; do
-    if [ "$(ton_tai "$vm")" != "0" ]; then echo "$(date '+%H:%M:%S') smai-$vm DA CO — bo qua"; break; fi
+    if ton_tai "$vm"; then echo "$(date '+%H:%M:%S') smai-$vm DA CO — bo qua"; break; fi
     n=$((n+1))
     out=$(oci compute instance launch -c "$T" --availability-domain "$AD" --display-name "smai-$vm" \
           --shape VM.Standard.A1.Flex --shape-config '{"ocpus":1,"memoryInGBs":6}' \
