@@ -1,0 +1,10 @@
+[Unit]
+Description=Chay SMAI quan gia moi phut
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=SMAI quan gia - keo ma, dung anh, chay app (Oracle)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /srv/infra/oracle/bin/agent.py
+TimeoutStartSec=3600
+Nice=5

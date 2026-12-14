@@ -1,0 +1,13 @@
+[Unit]
+Description=Duong ham Cloudflare co ten (ten mien that -> may nay)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Environment=HOME=/root
+ExecStart=/usr/bin/cloudflared --config /etc/smai/cloudflared.yml tunnel run
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

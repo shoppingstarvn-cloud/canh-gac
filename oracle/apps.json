@@ -1,0 +1,109 @@
+{
+  "_ghi_chu": "Danh sách app chạy trên 2 máy Oracle (Always Free, Singapore). Sửa tệp này + push lên main là máy tự làm theo trong ~1 phút. live=true nghĩa là tên miền thật đã trỏ về máy này (qua Cloudflare Tunnel).",
+  "org": "shoppingstarvn-cloud",
+  "vms": {
+    "vm1": {
+      "apps": [
+        {
+          "id": "marketing-api",
+          "repo": "app-quet-marketing-tienhoa",
+          "branch": "chuyen-nha/oracle",
+          "context": "nexus-marketing-pro-v3/nexus-marketing-pro/backend",
+          "port": 8101,
+          "health": "/healthz",
+          "mem": "1200m",
+          "env": { "RUN_SCHEDULERS": "false", "RUN_SCAN_WORKER": "false" },
+          "sealed_url": "https://app-quet-marketing-tienhoa-ddi7.vercel.app/__sealed-env",
+          "hosts": ["api.shopmartai.com"],
+          "test_host": "api-oracle.shopmartai.com",
+          "live": false
+        },
+        {
+          "id": "marketing-web",
+          "repo": "app-quet-marketing-tienhoa",
+          "branch": "chuyen-nha/oracle",
+          "context": "nexus-marketing-pro-v3/nexus-marketing-pro/frontend",
+          "port": 8111,
+          "health": "/healthz",
+          "mem": "128m",
+          "no_env": true,
+          "build_args": { "VITE_API_URL": "https://api.shopmartai.com/api" },
+          "hosts": ["shopmartai.com", "www.shopmartai.com", "marketing.shopmartai.com"],
+          "test_host": "web-oracle.shopmartai.com",
+          "live": false
+        },
+        {
+          "id": "bds",
+          "repo": "bds-em-phuong",
+          "branch": "chuyen-nha/oracle",
+          "context": ".",
+          "port": 8121,
+          "health": "/api/health",
+          "mem": "900m",
+          "sealed_url": "https://bds.shopmartai.com/api/sealed-env",
+          "hosts": ["bds.shopmartai.com"],
+          "test_host": "bds-oracle.shopmartai.com",
+          "live": false
+        },
+        {
+          "id": "ngoclinh",
+          "repo": "ngoclinh",
+          "branch": "chuyen-nha/oracle",
+          "context": ".",
+          "port": 8131,
+          "health": "/api/health",
+          "mem": "900m",
+          "sealed_url": "https://ngoclinh.shopmartai.com/api/sealed-env",
+          "hosts": ["ngoclinh.shopmartai.com"],
+          "test_host": "ngoclinh-oracle.shopmartai.com",
+          "live": false
+        }
+      ]
+    },
+    "vm2": {
+      "apps": [
+        {
+          "id": "tsps",
+          "repo": "taisanphamso",
+          "branch": "chuyen-nha/oracle",
+          "context": ".",
+          "port": 8201,
+          "health": "/healthz",
+          "mem": "1500m",
+          "env": { "DISABLE_CRONS": "1" },
+          "sealed_url": "https://tailieu.shopmartai.com/__sealed-env",
+          "hosts": ["trithuc.pro.vn", "www.trithuc.pro.vn", "tailieu.shopmartai.com"],
+          "test_host": "tailieu-oracle.shopmartai.com",
+          "live": false
+        },
+        {
+          "id": "tcht",
+          "repo": "nhom-truyen-cam-hung-toan-render",
+          "branch": "chuyen-nha/oracle",
+          "context": ".",
+          "port": 8211,
+          "health": "/healthz",
+          "mem": "700m",
+          "env": { "DISABLE_CRONS": "1" },
+          "sealed_url": "https://truyencamhungtoan.shopmartai.com/__sealed-env",
+          "hosts": ["truyencamhungtoan.shopmartai.com"],
+          "test_host": "tcht-oracle.shopmartai.com",
+          "live": false
+        },
+        {
+          "id": "webbetong",
+          "repo": "webbetonglammau",
+          "branch": "chuyen-nha/oracle",
+          "context": ".",
+          "port": 8221,
+          "health": "/api/health",
+          "mem": "900m",
+          "sealed_url": "https://webbetonglammau.vercel.app/api/sealed-env",
+          "hosts": [],
+          "test_host": "webbetong-oracle.shopmartai.com",
+          "live": false
+        }
+      ]
+    }
+  }
+}

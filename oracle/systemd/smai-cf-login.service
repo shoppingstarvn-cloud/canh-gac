@@ -1,0 +1,9 @@
+[Unit]
+Description=Dang nhap Cloudflare 1 lan (in link de anh bam cho phep)
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=HOME=/root
+ExecStart=/usr/bin/cloudflared tunnel login
+TimeoutStartSec=0

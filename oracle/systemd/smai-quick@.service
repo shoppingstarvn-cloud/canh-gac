@@ -1,0 +1,9 @@
+[Unit]
+Description=Duong ham thu Cloudflare (trycloudflare) cho app %i
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/smai/quick-%i.env
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8088 --http-host-header ${HOST}
+Restart=always
+RestartSec=10
