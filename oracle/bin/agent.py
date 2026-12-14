@@ -565,13 +565,28 @@ def main():
     org = cfg.get('org', 'shoppingstarvn-cloud')
     vmcfg = cfg.get('vms', {}).get(vm, {})
     APPS[:] = vmcfg.get('apps', [])
+    sealed_pub()
+    try:  # bàn giao máy cũ → máy mới (oracle/handover/<vm>.json); không có tệp thì bỏ qua
+        sys.path.insert(0, ORA + '/bin')
+        import handover
+        hs = handover.run(f'{ORA}/handover/{vm}.json', vm, STATUS, KEYS, STATE)
+        if hs:
+            STATUS_DATA['handover'] = hs
+            log('bàn giao:', hs)
+    except Exception as e:
+        STATUS_DATA['handover'] = 'lỗi: ' + str(e)[:200]
+        log('bàn giao lỗi:', traceback.format_exc())
     STATUS_DATA.update(vm=vm, infra=infra, keys={'sealed': sealed_pub(), 'deploy': {}})
     repos = sorted({a['repo'] for a in APPS})
     for r in repos:
         STATUS_DATA['keys']['deploy'][r] = deploy_key(r, vm)
     ssh_config(repos)
+    taken = os.path.exists(STATE + '/handover-done.json')
     for a in APPS:
-        STATES[a['id']] = jload(f"{STATE}/{a['id']}.json", {})
+        STATES[a['id']] = st = jload(f"{STATE}/{a['id']}.json", {})
+        if taken and os.path.exists(env_path(a)) and st.get('env_version') is None:
+            st['env_version'] = a.get('env_version', 1)  # biến môi trường đã nhận qua bàn giao
+            st['env_at'] = 'bàn giao'
     write_caddy()
     for a in APPS:
         st = STATES[a['id']]
