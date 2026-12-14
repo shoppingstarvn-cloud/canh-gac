@@ -7,7 +7,7 @@
         {
           "id": "marketing-api",
           "repo": "app-quet-marketing-tienhoa",
-          "branch": "chuyen-nha/oracle",
+          "branch": "main",
           "context": "nexus-marketing-pro-v3/nexus-marketing-pro/backend",
           "port": 8101,
           "health": "/healthz",
@@ -21,7 +21,7 @@
         {
           "id": "marketing-web",
           "repo": "app-quet-marketing-tienhoa",
-          "branch": "chuyen-nha/oracle",
+          "branch": "main",
           "context": "nexus-marketing-pro-v3/nexus-marketing-pro/frontend",
           "port": 8111,
           "health": "/healthz",
@@ -35,7 +35,7 @@
         {
           "id": "bds",
           "repo": "bds-em-phuong",
-          "branch": "chuyen-nha/oracle",
+          "branch": "main",
           "context": ".",
           "port": 8121,
           "health": "/api/health",
@@ -48,7 +48,7 @@
         {
           "id": "ngoclinh",
           "repo": "ngoclinh",
-          "branch": "chuyen-nha/oracle",
+          "branch": "main",
           "context": ".",
           "port": 8131,
           "health": "/api/health",
@@ -65,7 +65,7 @@
         {
           "id": "tsps",
           "repo": "taisanphamso",
-          "branch": "chuyen-nha/oracle",
+          "branch": "main",
           "context": ".",
           "port": 8201,
           "health": "/healthz",
@@ -79,7 +79,7 @@
         {
           "id": "tcht",
           "repo": "nhom-truyen-cam-hung-toan-render",
-          "branch": "chuyen-nha/oracle",
+          "branch": "main",
           "context": ".",
           "port": 8211,
           "health": "/healthz",
@@ -93,7 +93,7 @@
         {
           "id": "webbetong",
           "repo": "webbetonglammau",
-          "branch": "chuyen-nha/oracle",
+          "branch": "main",
           "context": ".",
           "port": 8221,
           "health": "/api/health",
