@@ -156,6 +156,14 @@ def fetch_env(app, st):
     """Nhận gói biến môi trường "chuyển kín" từ bản đang chạy trên Vercel rồi giải mã bằng khóa riêng của máy."""
     p = env_path(app)
     want = app.get('env_version', 1)
+    if app.get('env_local'):  # biến môi trường do chính máy tạo (vd trạm chi hộ lấy từ app khác) — không qua chuyển kín
+        if not os.path.exists(p):
+            return 'chờ biến môi trường (máy tự tạo)'
+        if st.get('env_hash') != file_hash(p):
+            st['env_hash'] = file_hash(p)
+            st['env_at'] = time.strftime('%Y-%m-%d %H:%M')
+            st['env_count'] = len(jload(p, {}) or {})
+        return 'ok'
     if os.path.exists(p) and st.get('env_version') == want:
         return 'ok'
     url = app.get('sealed_url')
@@ -194,7 +202,7 @@ def file_hash(p):
 
 
 def spec_hash(app):
-    keep = {k: app.get(k) for k in ('port', 'mem', 'env', 'health', 'build_args', 'context', 'no_env')}
+    keep = {k: app.get(k) for k in ('port', 'mem', 'env', 'health', 'build_args', 'context', 'no_env') + (('egress',) if app.get('egress') else ())}
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:12]
 
 
@@ -240,6 +248,8 @@ def start(app, slot, tag):
            '--memory', mem, '--log-opt', 'max-size=10m', '--log-opt', 'max-file=3',
            '-p', f'127.0.0.1:{slot_port(app, slot)}:8080', '-e', 'PORT=8080',
            '--label', f"smai.app={app['id']}", '--label', f'smai.slot={slot}']
+    if app.get('egress'):
+        cmd += ['--network', app['egress']['net']]
     if not app.get('no_env'):
         cmd += ['-e', 'NODE_OPTIONS=--require /run/smai/env-preload.cjs',
                 '-v', f'{env_path(app)}:/run/smai/env.json:ro',
@@ -274,6 +284,46 @@ def private_fail_log(app, slot):
         pass
 
 
+def ensure_egress(app):
+    """IP RA cố định riêng cho 1 app (vd trạm chi hộ payOS cần IP nằm trong danh sách IP được phép).
+    Máy có thêm 1 IP nội bộ phụ, gắn IP công khai dành riêng (reserved) của Oracle; app chạy trong mạng Docker
+    riêng và mọi kết nối ra ngoài của mạng đó được đổi nguồn (SNAT) sang IP phụ → thế giới thấy đúng IP dành riêng.
+    Thông số do việc chiho-ip ghi ở tệp egress['file']. Chạy lại mỗi lượt (sau khởi động lại máy vẫn đúng). Trả None khi đã sẵn sàng."""
+    eg = app['egress']
+    cfg = jload(eg['file'])
+    if not cfg or not cfg.get('private_ip') or not cfg.get('iface'):
+        return 'chờ IP cố định (máy đang gắn IP dành riêng)'
+    ip, dev, pfx = cfg['private_ip'], cfg['iface'], int(cfg.get('prefix') or 24)
+    if f' {ip}/' not in sh(['ip', '-4', '-o', 'addr', 'show', 'dev', dev], check=False):
+        sh(['ip', 'addr', 'add', f'{ip}/{pfx}', 'dev', dev])
+    net, sub = eg['net'], eg['subnet']
+    if not sh(['docker', 'network', 'ls', '-q', '--filter', f'name=^{net}$'], check=False):
+        sh(['docker', 'network', 'create', '--subnet', sub, net])
+    rule = ['-s', sub, '!', '-d', sub, '-j', 'SNAT', '--to-source', ip]
+    want = f'-A POSTROUTING -s {sub} ! -d {sub} -j SNAT --to-source {ip}'
+    rules = [l for l in sh(['iptables', '-t', 'nat', '-S', 'POSTROUTING'], check=False).splitlines() if l.startswith('-A ')]
+    if not rules or rules[0] != want:  # luật của mình phải đứng ĐẦU (trước luật MASQUERADE của Docker)
+        for l in rules:
+            if f'-s {sub} ' in l and 'SNAT' in l:
+                sh(['iptables', '-t', 'nat', '-D'] + l.split()[1:], check=False)
+        sh(['iptables', '-t', 'nat', '-I', 'POSTROUTING', '1'] + rule)
+        log(app['id'], 'đặt IP ra cố định', cfg.get('public_ip'))
+    return None
+
+
+def check_egress(app, st, name):
+    """Hỏi từ BÊN TRONG app xem thế giới thấy IP nào (30 phút/lần) — ghi vào ghi chú công khai (IP không phải bí mật)."""
+    if time.time() - st.get('egress_checked', 0) < 1800:
+        return
+    st['egress_checked'] = time.time()
+    want = (jload(app['egress']['file'], {}) or {}).get('public_ip')
+    got = sh(['docker', 'exec', name, 'node', '-e',
+              "fetch('https://api.ipify.org').then(r=>r.text()).then(t=>console.log(t.trim())).catch(()=>console.log('?'))"],
+             check=False, timeout=30).strip().splitlines()
+    got = got[-1] if got else '?'
+    st['note'] = f'IP ra: {got} ' + ('✅ đúng IP dành riêng' if got == want else f'❌ khác IP dành riêng {want}')
+
+
 def deploy_app(app, org, st):
     aid = app['id']
     st.setdefault('slot', None)
@@ -289,11 +339,18 @@ def deploy_app(app, org, st):
         if r != 'ok':
             st['state'] = r
             return
+    if app.get('egress'):
+        r = ensure_egress(app)
+        if r:
+            st['state'] = r
+            return
     desired = f"{sha[:12]}:{file_hash(env_path(app)) if not app.get('no_env') else '-'}:{spec_hash(app)}"
     cur = st.get('slot')
     if st.get('desired') == desired and cur and running(f'smai-{aid}-{cur}'):
         st['state'] = 'đang chạy'
         st['healthy'] = http_ok(slot_port(app, cur), app['health'], (app.get('hosts') or [None])[0])
+        if app.get('egress'):
+            check_egress(app, st, f'smai-{aid}-{cur}')
         return
     if st.get('failed') == desired and time.time() - st.get('failed_at', 0) < RETRY_FAILED_SEC:
         st['state'] = 'bản mới lỗi — giữ bản cũ' if cur else 'lỗi — chờ thử lại'
