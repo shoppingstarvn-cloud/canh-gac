@@ -56,7 +56,7 @@
           "sealed_url": "https://ngoclinh.shopmartai.com/api/sealed-env",
           "hosts": ["ngoclinh.shopmartai.com"],
           "test_host": "ngoclinh-oracle.shopmartai.com",
-          "live": false
+          "live": true
         }
       ]
     },
