@@ -16,7 +16,7 @@
           "sealed_url": "https://app-quet-marketing-tienhoa-ddi7.vercel.app/__sealed-env",
           "hosts": ["api.shopmartai.com"],
           "test_host": "api-oracle.shopmartai.com",
-          "live": false
+          "live": true
         },
         {
           "id": "marketing-web",
@@ -29,8 +29,9 @@
           "no_env": true,
           "build_args": { "VITE_API_URL": "https://api.shopmartai.com/api" },
           "hosts": ["shopmartai.com", "www.shopmartai.com", "marketing.shopmartai.com"],
+          "dns_manual": ["shopmartai.com", "www.shopmartai.com"],
           "test_host": "web-oracle.shopmartai.com",
-          "live": false
+          "live": true
         },
         {
           "id": "bds",
