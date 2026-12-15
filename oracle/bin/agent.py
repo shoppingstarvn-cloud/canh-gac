@@ -502,7 +502,11 @@ def named_tunnel(vm):
     routed = jload(STATE + '/routed.json', {})
     for app in APPS:
         hosts = ([app['test_host']] if app.get('test_host') else []) + (list(app.get('hosts') or []) if app.get('live') else [])
+        manual = set(app.get('dns_manual') or [])  # tên miền ngoài vùng của cert.pem: trỏ tay trong Cloudflare
         for h in hosts:
+            if h in manual:
+                info.setdefault('dns_manual', []).append(h)
+                continue
             if routed.get(h) == t['id']:
                 info['routed'].append(h)
                 continue

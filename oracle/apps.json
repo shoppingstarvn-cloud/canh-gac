@@ -73,8 +73,9 @@
           "env": { "DISABLE_CRONS": "1" },
           "sealed_url": "https://tailieu.shopmartai.com/__sealed-env",
           "hosts": ["trithuc.pro.vn", "www.trithuc.pro.vn", "tailieu.shopmartai.com"],
+          "dns_manual": ["trithuc.pro.vn", "www.trithuc.pro.vn"],
           "test_host": "tailieu-oracle.shopmartai.com",
-          "live": false
+          "live": true
         },
         {
           "id": "tcht",
