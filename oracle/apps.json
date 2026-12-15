@@ -101,9 +101,10 @@
           "health": "/api/health",
           "mem": "900m",
           "sealed_url": "https://webbetonglammau.vercel.app/api/sealed-env",
-          "hosts": [],
+          "hosts": ["betongcuaau.com", "www.betongcuaau.com"],
+          "dns_manual": ["betongcuaau.com", "www.betongcuaau.com"],
           "test_host": "webbetong-oracle.shopmartai.com",
-          "live": false
+          "live": true
         },
         {
           "id": "chiho",
