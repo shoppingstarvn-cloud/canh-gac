@@ -43,7 +43,7 @@
           "sealed_url": "https://bds.shopmartai.com/api/sealed-env",
           "hosts": ["bds.shopmartai.com"],
           "test_host": "bds-oracle.shopmartai.com",
-          "live": false
+          "live": true
         },
         {
           "id": "ngoclinh",
