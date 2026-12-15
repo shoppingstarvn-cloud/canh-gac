@@ -1,0 +1,12 @@
+[Unit]
+Description=SMAI - tram chi ho payOS: gan IP danh rieng + tao bien moi truong (tu thu lai 5 phut/lan toi khi xong)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/bin/bash -c 'until /bin/bash /srv/infra/oracle/bin/chiho-setup.sh; do sleep 300; done'
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

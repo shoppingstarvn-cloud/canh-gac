@@ -102,6 +102,20 @@
           "hosts": [],
           "test_host": "webbetong-oracle.shopmartai.com",
           "live": false
+        },
+        {
+          "id": "chiho",
+          "repo": "taisanphamso",
+          "branch": "main",
+          "context": "payout-relay",
+          "port": 8231,
+          "health": "/health",
+          "mem": "160m",
+          "env_local": true,
+          "egress": { "net": "smai-chiho", "subnet": "172.31.250.0/24", "file": "/etc/smai/chiho-egress.json" },
+          "hosts": [],
+          "test_host": "chiho-oracle.shopmartai.com",
+          "live": false
         }
       ]
     }
