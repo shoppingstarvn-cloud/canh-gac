@@ -88,7 +88,7 @@
           "sealed_url": "https://truyencamhungtoan.shopmartai.com/__sealed-env",
           "hosts": ["truyencamhungtoan.shopmartai.com"],
           "test_host": "tcht-oracle.shopmartai.com",
-          "live": false
+          "live": true
         },
         {
           "id": "webbetong",
