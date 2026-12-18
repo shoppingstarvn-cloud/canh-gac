@@ -57,6 +57,20 @@
           "hosts": ["ngoclinh.shopmartai.com"],
           "test_host": "ngoclinh-oracle.shopmartai.com",
           "live": true
+        },
+        {
+          "id": "sieu-giao-vien",
+          "repo": "sieu_giao_vien_AI",
+          "branch": "main",
+          "context": ".",
+          "port": 8141,
+          "health": "/health",
+          "mem": "512m",
+          "sealed_url": "https://raw.githubusercontent.com/shoppingstarvn-cloud/canh-gac/main/oracle/sealed/sieu-giao-vien.json",
+          "env": { "PUBLIC_URL": "https://sgv-oracle.shopmartai.com" },
+          "hosts": [],
+          "test_host": "sgv-oracle.shopmartai.com",
+          "live": false
         }
       ]
     },
