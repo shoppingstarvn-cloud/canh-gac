@@ -129,6 +129,20 @@
           "hosts": [],
           "test_host": "chiho-oracle.shopmartai.com",
           "live": false
+        },
+        {
+          "id": "ai-anh",
+          "repo": "ai-anh-san-pham",
+          "org": "thuyhuongad-eng",
+          "branch": "main",
+          "context": ".",
+          "port": 8241,
+          "health": "/api/health",
+          "mem": "1000m",
+          "sealed_url": "https://raw.githubusercontent.com/shoppingstarvn-cloud/canh-gac/main/oracle/sealed/ai-anh-san-pham.json",
+          "hosts": ["anh.shopmartai.com"],
+          "test_host": "anh-oracle.shopmartai.com",
+          "live": false
         }
       ]
     }

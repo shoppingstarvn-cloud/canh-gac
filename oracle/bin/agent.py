@@ -652,7 +652,7 @@ def main():
     for a in APPS:
         st = STATES[a['id']]
         try:
-            deploy_app(a, org, st)
+            deploy_app(a, a.get('org', org), st)  # app ở tài khoản GitHub khác ghi "org" riêng
         except Exception as e:
             st['state'] = 'lỗi quản gia'
             st['note'] = str(e)[:300]
